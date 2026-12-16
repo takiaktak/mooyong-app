@@ -4,6 +4,27 @@ const LIVE = 'https://takiaktak.github.io/-/';
 const CHART = LIVE + 'chart.html?s=';
 const LEARN = LIVE + 'learn.html';
 const LINE_ADD = 'https://line.me/R/ti/p/@154bxlwe';
+const API = 'https://script.google.com/macros/s/AKfycbyeff2aeJZhPVIvIovslPuxMgJ7ZoBdam5fRitiPlQkgyomRfoChLxZXZQed28rZ9_A/exec';   // relay: ?find= ค้นหาหุ้นทั่วโลก, ?ohlc= แท่งเทียน
+const findSym = q => fetch(API + '?find=' + encodeURIComponent(q)).then(r => r.json()).then(j => j.r || []).catch(() => []);
+/* หุ้นนอกรายการ 119 ตัว: ดึงกราฟสดแล้ววิเคราะห์ด้วย moo-core.js ตัวเดียวกับหน้ากราฟและบอท LINE */
+async function liveItem(q) {
+  q = String(q).trim();
+  const looksSym = /^[A-Za-z0-9.^=-]{1,15}$/.test(q);
+  const cands = looksSym ? [q.toUpperCase(), q.toUpperCase() + '.BK'] : [];
+  const found = await findSym(q);
+  found.filter(x => !/=F$/.test(x.s)).slice(0, 3).forEach(x => { if (!cands.includes(x.s)) cands.push(x.s); });
+  for (const y of cands) {
+    try {
+      const j = await (await fetch(API + '?ohlc=' + encodeURIComponent(y) + '&tf=D')).json();
+      if (!j.bars || j.bars.length < 60 || typeof analyze !== 'function') continue;
+      const A = analyze(j.bars), b = j.bars, L = b.length - 1, meta = found.find(x => x.s === y) || {};
+      return { live: true, symbol: y.replace(/\.BK$/, ''), yahoo: y, group: [meta.n, meta.ex || (/\.BK$/.test(y) ? 'SET' : '')].filter(Boolean).join(' • ') || 'ตลาดต่างประเทศ',
+        close: b[L].c, chg_pct: (b[L].c / b[L - 1].c - 1) * 100, date: b[L].d, A,
+        moo: { act: A.act, trend: A.trendTxt, why: A.why, stop: A.stop, target: A.target, alloc_pct: A.alloc, score7: A.score, date: A.date } };
+    } catch (e) {}
+  }
+  return null;
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = (x, d) => x == null || isNaN(x) ? '-' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d ?? 2, maximumFractionDigits: d ?? 2 });
@@ -136,7 +157,7 @@ function roomBody(preview) {
   return `
 <section class="narrow wide">
   <h1>ห้องหมูหยอง</h1>
-  <form id="f-room" class="search"><label class="sr" for="q">ชื่อหุ้น</label><input id="q" list="syms" placeholder="พิมพ์ชื่อหุ้น เช่น PTT, NVDA" value="${esc(roomSym)}" autocomplete="off"><datalist id="syms">${items.map(i => `<option value="${esc(i.symbol)}">`).join('')}</datalist><button class="btn">ถามหมูหยอง</button></form>
+  <form id="f-room" class="search"><label class="sr" for="q">ชื่อหุ้น</label><input id="q" list="syms" placeholder="ชื่อหรือตัวย่อหุ้นทั่วโลก เช่น PTT, NVDA, toyota" value="${esc(roomSym)}" autocomplete="off"><datalist id="syms">${items.map(i => `<option value="${esc(i.symbol)}">`).join('')}</datalist><button class="btn">ถามหมูหยอง</button></form>
   <div class="chips">${pop.map(s => `<button class="chip" data-sym="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   ${left !== Infinity && !preview ? `<p class="note">แบบฟรีเหลือ ${left} ครั้งวันนี้</p>` : ''}
   <div id="answer">${preview ? answer(items.find(i => i.symbol === 'PTT') || items[0], true) : (roomSym ? answer(items.find(i => i.symbol === roomSym), true) : '<p class="small">เลือกหุ้นด้านบนเพื่อดูคำตอบ</p>')}</div>
@@ -145,16 +166,17 @@ function roomBody(preview) {
 /* chart.html wants EXCH:SYM, same format the LINE bot sends */
 function chartSym(i) {
   const y = i.yahoo || i.symbol;
+  if (i.live) return y;
   if (/\.BK$/.test(y) || i.group === 'หุ้นไทย') return 'SET:' + i.symbol;
   if (/-USD$/.test(y)) return 'CRYPTO:' + y.replace(/-USD$/, '');
   if (y === 'GC=F') return 'TVC:GOLD';
   return 'NASDAQ:' + y;
 }
 function answer(i) {
-  if (!i) return '<p class="card">ยังไม่มีหุ้นตัวนี้ในรายการของหมูหยอง (ตอนนี้ ' + (SIG ? SIG.items.length : 0) + ' ตัว) ลองถามในบอท LINE ได้</p>';
+  if (!i) return '<p class="card">ไม่พบหุ้นตัวนี้ ลองพิมพ์ชื่อบริษัทเป็นภาษาอังกฤษ เช่น toyota, tencent หรือตัวย่อ เช่น 7203.T, 0700.HK แล้วเลือกจากรายการ</p>';
   const m = i.moo || {};
   const showAlloc = fullWords();
-  const rows = [
+  const rows = i.live ? i.A.rows.filter(r => showAlloc || r[0] !== 'สัดส่วนเงิน').concat([['ข้อมูล', 'วิเคราะห์สดจากกราฟรายวัน (Yahoo) ด้วยสูตรเดียวกับหน้ากราฟและบอท LINE']]) : [
     ['แนวโน้ม', m.trend], ['ราคาปิด', n(i.close) + ' (' + (i.chg_pct > 0 ? '+' : '') + n(i.chg_pct) + '%) ' + (m.date || i.date)],
     ['แนวรับใกล้สุด', m.support], ['แนวต้านใกล้สุด', m.resistance],
     ['จุดตัดขาดทุน (1.5×ATR)', n(m.stop)], ['เป้าหมาย', n(m.target)], ['R:R', m.rr],
@@ -302,15 +324,32 @@ function render() {
   if (location.hash === '#pricing') { const p = document.getElementById('pricing'); if (p) p.scrollIntoView(); }
   else window.scrollTo(0, 0);
 }
-function ask(sym) {
-  sym = String(sym || '').trim().toUpperCase(); if (!sym) return;
+async function ask(sym) {
+  const raw = String(sym || '').trim(); sym = raw.toUpperCase(); if (!sym) return;
   if (Store.lookupsLeft() <= 0) { $('#answer').innerHTML = gate(answer(SIG.items[0]), 'ครบ ' + Store.FREE_LOOKUPS + ' ครั้งของวันนี้แล้ว อัปเกรดเพื่อถามไม่จำกัด'); return; }
   roomSym = sym; Store.useLookup();
-  const i = SIG.items.find(x => x.symbol === sym || x.yahoo === sym);
+  let i = SIG.items.find(x => x.symbol === sym || x.yahoo === sym);
+  if (!i) {   // นอกรายการประจำวัน: ค้นหาทั่วโลกแล้ววิเคราะห์สด
+    $('#answer').innerHTML = '<p class="card">กำลังค้นหาและวิเคราะห์ ' + esc(raw) + ' …</p>';
+    const my = ++ask.seq; i = await liveItem(raw); if (my !== ask.seq) return;
+  }
   $('#answer').innerHTML = answer(i);
   const note = document.querySelector('#view .note'); if (note && Store.lookupsLeft() !== Infinity) note.textContent = 'แบบฟรีเหลือ ' + Store.lookupsLeft() + ' ครั้งวันนี้';
 }
 
+ask.seq = 0;
+/* ห้องหมูหยอง: พิมพ์ชื่อแล้วมีรายชื่อหุ้นทั่วโลกให้เลือก (เพิ่มต่อจาก 119 ตัวในรายการ) */
+let sugT = 0, sugN = 0;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'q' || !$('#syms')) return;
+  const v = e.target.value.trim(); clearTimeout(sugT);
+  if (v.length < 2 || (SIG && SIG.items.some(x => x.symbol === v.toUpperCase()))) return;
+  sugT = setTimeout(async () => {
+    const my = ++sugN, r = await findSym(v); if (my !== sugN || !$('#syms')) return;
+    const base = SIG ? SIG.items.map(i => `<option value="${esc(i.symbol)}">`).join('') : '';
+    $('#syms').innerHTML = r.slice(0, 10).map(x => `<option value="${esc(x.s)}" label="${esc(x.n + ' • ' + x.ex)}">${esc(x.n + ' • ' + x.ex)}</option>`).join('') + base;
+  }, 250);
+});
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const id = e.target.id;
