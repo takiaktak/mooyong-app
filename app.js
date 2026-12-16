@@ -142,6 +142,14 @@ function roomBody(preview) {
   <div id="answer">${preview ? answer(items.find(i => i.symbol === 'PTT') || items[0], true) : (roomSym ? answer(items.find(i => i.symbol === roomSym), true) : '<p class="small">เลือกหุ้นด้านบนเพื่อดูคำตอบ</p>')}</div>
 </section>`;
 }
+/* chart.html wants EXCH:SYM, same format the LINE bot sends */
+function chartSym(i) {
+  const y = i.yahoo || i.symbol;
+  if (/\.BK$/.test(y) || i.group === 'หุ้นไทย') return 'SET:' + i.symbol;
+  if (/-USD$/.test(y)) return 'CRYPTO:' + y.replace(/-USD$/, '');
+  if (y === 'GC=F') return 'TVC:GOLD';
+  return 'NASDAQ:' + y;
+}
 function answer(i) {
   if (!i) return '<p class="card">ยังไม่มีหุ้นตัวนี้ในรายการของหมูหยอง (ตอนนี้ ' + (SIG ? SIG.items.length : 0) + ' ตัว) ลองถามในบอท LINE ได้</p>';
   const m = i.moo || {};
@@ -156,7 +164,7 @@ function answer(i) {
     <header><div><h2>${esc(i.symbol)}</h2><small>${esc(i.group)}</small></div>${pill(m.act)}</header>
     <p class="why">${esc(m.why)}</p>
     <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v ?? '-')}</dd></div>`).join('')}</dl>
-    <div class="row"><a class="btn" href="${CHART}${encodeURIComponent(i.yahoo || i.symbol)}">เปิดกราฟหมูหยอง</a><a class="btn ghost" href="#calc" data-calc="${esc(i.symbol)}">คำนวณไม้ตัวนี้</a></div>
+    <div class="row"><a class="btn" href="${CHART}${encodeURIComponent(chartSym(i))}">เปิดกราฟหมูหยอง</a><a class="btn ghost" href="#calc" data-calc="${esc(i.symbol)}">คำนวณไม้ตัวนี้</a></div>
   </article>`;
 }
 
