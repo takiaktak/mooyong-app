@@ -94,3 +94,41 @@ dl div{border-top:1px solid var(--line);padding-top:6px}dt{font-size:13px;color:
 .hero .board p{color:inherit;font-size:15px}
 .mini p{color:var(--goldink)}
 [hidden]{display:none!important}
+
+/* ===== แบบ 4 ไฟเวที (เลือก 17 ธ.ค.): ดำ + ไฟเขียวอมฟ้า + ส้มอำพัน, หัวข้อ Oswald / Noto Sans Thai ผอมหนา ===== */
+:root,:root[data-theme]{color-scheme:dark;
+--bg:#0b0b0b;--panel:#121817;--ink:#f4f4f2;--mute:#a7b3b0;--berry:#0b0b0b;--berry2:#f6a21a;--pink:#f6a21a;
+--gold:#17211f;--goldink:#f6c56b;--line:#24312f;--up:#4fd08f;--down:#ff7a6e;--wait:#f6c343;--amber:#f6a21a;--red:#e03a3e}
+body{font-family:Inter,"IBM Plex Sans Thai",system-ui,sans-serif;background:var(--bg)}
+h1,h2,h3,.price,.tile b,.big-n b,.brand{font-family:Oswald,"Noto Sans Thai",sans-serif;font-stretch:72%;font-weight:700;letter-spacing:.005em}
+h1{font-size:clamp(34px,5.6vw,60px);line-height:1.1}h2{font-size:clamp(24px,3vw,34px)}
+.top{background:rgba(11,11,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-size:26px;text-transform:uppercase}
+#nav a{color:#e9ecea;font-weight:600}#nav a[aria-current]{background:none;color:var(--amber);box-shadow:inset 0 -3px 0 var(--amber);border-radius:0}
+.top .btn.ghost{color:var(--amber);box-shadow:inset 0 0 0 2px var(--amber)}
+.me small{color:var(--amber)}
+.demo{background:#14201e;color:#f6c56b}
+.btn{border-radius:0;background:var(--amber);color:#111;font:700 17px Inter,"IBM Plex Sans Thai",sans-serif;letter-spacing:.02em}
+.btn.big{min-height:56px;font-size:20px;padding:0 30px}
+.btn:not(.ghost):not(.danger){box-shadow:5px 5px 0 var(--red)}
+.btn:not(.ghost):not(.danger):active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--red)}
+.btn.ghost{color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:64px max(16px,calc((100% - 1100px)/2)) 56px;
+  background:radial-gradient(60% 70% at 28% 20%,#0f6b5e 0%,#0a2f2b 45%,#0b0b0b 100%),#0b0b0b;color:#fff}
+.hero-text{display:grid;justify-items:center}
+.stage-tag{display:inline-block;transform:rotate(-2deg);border:3px solid var(--amber);padding:5px;margin-bottom:18px}
+.stage-tag span{display:block;background:#161616;padding:7px 22px;font:800 16px Montserrat,"Noto Sans Thai",sans-serif;letter-spacing:.04em;color:var(--amber)}
+.stage-h{margin:0;font:700 clamp(50px,9vw,116px)/.95 Oswald,sans-serif;font-stretch:normal;text-transform:uppercase;word-break:keep-all}
+.stage-h i{font-style:normal;color:var(--amber)}
+.stage-h .th{display:block;font:900 clamp(32px,5.4vw,66px)/1.25 "Noto Sans Thai",sans-serif;font-stretch:66%;margin-top:12px;text-transform:none}
+.hero p{color:#eef3f1;margin-inline:auto;font-size:19px}
+.hero .cta{justify-content:center}
+.board{width:min(560px,100%);text-align:start;background:rgba(18,24,23,.92);border:1px solid var(--line);border-radius:0;color:var(--ink)}
+.mini{border-radius:0;background:#17211f}
+.band.alt{background:#0f1514;color:var(--ink)}
+.feat,.plan,.card,.chip,.tile,.report,.tbl,input,select,.note,.lock p{border-radius:0}
+.feat h3{color:var(--amber)}
+.plan.best{border-color:var(--amber);box-shadow:6px 6px 0 var(--red)}
+.tag,.link,a{color:var(--amber)}
+.pill{border-radius:0;font-family:Inter,"IBM Plex Sans Thai",sans-serif}
+.foot{background:#070707;color:#9aa5a2;border-top:1px solid var(--line)}
