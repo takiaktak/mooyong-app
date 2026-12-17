@@ -44,7 +44,7 @@ create function is_owner() returns boolean language sql stable security definer 
 create function handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into profiles (id, name, email, trial_end)
-  values (new.id, split_part(new.email, '@', 1), new.email,
+  values (new.id, left(coalesce(nullif(new.raw_user_meta_data->>'name', ''), nullif(new.raw_user_meta_data->>'full_name', ''), split_part(new.email, '@', 1)), 60), new.email,
           now() + make_interval(days => coalesce((select (v)::text::int from settings where k = 'trialDays'), 14)));
   insert into audit_log (who, what) values (new.id, 'สมัครใหม่ + เริ่มทดลองฟรี: ' || new.email);
   return new;

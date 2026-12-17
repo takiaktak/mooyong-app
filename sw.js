@@ -1,6 +1,6 @@
 /* หมูหยอง offline shell: app files from cache, data always fresh when online */
-const C = 'mooapp-v3';
-const SHELL = ['./', 'index.html', 'app.css?v=4', 'app.js?v=4', 'store.js', 'icon.svg', 'manifest.webmanifest'];
+const C = 'mooapp-v4';
+const SHELL = ['./', 'index.html', 'app.css?v=5', 'app.js?v=5', 'store.js', 'icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))));
 self.addEventListener('fetch', e => {

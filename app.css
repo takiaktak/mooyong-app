@@ -132,3 +132,18 @@ h1{font-size:clamp(34px,5.6vw,60px);line-height:1.1}h2{font-size:clamp(24px,3vw,
 .tag,.link,a{color:var(--amber)}
 .pill{border-radius:0;font-family:Inter,"IBM Plex Sans Thai",sans-serif}
 .foot{background:#070707;color:#9aa5a2;border-top:1px solid var(--line)}
+/* หน้าสมัคร / เข้าสู่ระบบ หลายช่องทาง */
+.auth{max-width:520px}.auth h1{margin-bottom:.1em}.auth .lead{color:var(--mute);margin:0 0 8px}
+.auth .card{padding:24px;gap:14px}
+.social{display:grid;gap:10px}
+.sbtn{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;background:#161d1c;color:#fff;border:1px solid #33413e;font:600 17px Inter,"IBM Plex Sans Thai",sans-serif;cursor:pointer;text-align:start}
+.sbtn span{flex:1}.sbtn em{font-style:normal;font-size:13px;color:var(--mute);border:1px solid var(--line);padding:2px 8px}
+.sbtn:not(:disabled):hover{border-color:var(--amber)}.sbtn:disabled{cursor:not-allowed;opacity:.6}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line)}
+.tabs button{min-height:46px;background:none;border:0;color:var(--mute);font:700 16px Inter,"IBM Plex Sans Thai",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--amber);color:#111}
+.stack-f{display:grid;gap:8px}.stack-f .btn{margin-top:8px}
+.alt-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+.alt-links .link{font-size:15px;color:var(--amber)}
+.terms{margin:0}
