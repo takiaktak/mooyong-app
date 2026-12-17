@@ -5,7 +5,7 @@
 create table profiles (
   id uuid primary key references auth.users on delete cascade,  -- ลบบัญชีแล้วข้อมูลหายตาม (App Store 5.1.1(v))
   name text not null,
-  email text not null unique,
+  email text unique, -- LINE login may give no email
   role text not null default 'member' check (role in ('owner','admin','member')),
   plan text not null default 'free' check (plan in ('free','m1','m6','y1')),
   trial_end timestamptz,
@@ -44,9 +44,9 @@ create function is_owner() returns boolean language sql stable security definer 
 create function handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into profiles (id, name, email, trial_end)
-  values (new.id, left(coalesce(nullif(new.raw_user_meta_data->>'name', ''), nullif(new.raw_user_meta_data->>'full_name', ''), split_part(new.email, '@', 1)), 60), new.email,
+  values (new.id, left(coalesce(nullif(new.raw_user_meta_data->>'name', ''), nullif(new.raw_user_meta_data->>'full_name', ''), split_part(new.email, '@', 1), 'สมาชิกใหม่'), 60), new.email,
           now() + make_interval(days => coalesce((select (v)::text::int from settings where k = 'trialDays'), 14)));
-  insert into audit_log (who, what) values (new.id, 'สมัครใหม่ + เริ่มทดลองฟรี: ' || new.email);
+  insert into audit_log (who, what) values (new.id, 'สมัครใหม่ + เริ่มทดลองฟรี: ' || coalesce(new.email, new.raw_app_meta_data->>'provider', 'ไม่มีอีเมล'));
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
@@ -60,7 +60,7 @@ create function use_lookup() returns void language sql security definer set sear
 create function delete_me() returns void language plpgsql security definer set search_path = public as $$
 begin
   if is_owner() then raise exception 'owner cannot self-delete'; end if;
-  insert into audit_log (who, what) select auth.uid(), 'ลบบัญชีตัวเอง: ' || email from profiles where id = auth.uid();
+  insert into audit_log (who, what) select auth.uid(), 'ลบบัญชีตัวเอง: ' || coalesce(email, name) from profiles where id = auth.uid();
   delete from auth.users where id = auth.uid();
 end $$;
 

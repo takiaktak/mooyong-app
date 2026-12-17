@@ -5,5 +5,5 @@ window.MOO_CONFIG = {
   supabaseUrl: 'https://fmrstqfcrbygtmimmsaj.supabase.co',
   supabaseAnonKey: 'sb_publishable_BjXDe5E-iwuBrq6iT0rWYA_Tyt5B-mt',
   // ปุ่มเข้าด้วยบัญชีอื่นที่เปิดใช้แล้วใน Supabase (Authentication → Sign In / Providers) ที่ยังไม่อยู่ในรายการจะขึ้นว่า "เร็ว ๆ นี้"
-  providers: ['google']
+  providers: ['google', 'line']
 };

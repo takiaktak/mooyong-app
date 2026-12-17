@@ -302,7 +302,7 @@ V.account = () => {
   const u = Store.me(); if (!u) return V.login();
   const a = Store.access(u), mine = Store.db().payments.filter(p => p.user === u.id);
   return `<section class="narrow wide"><h1>บัญชีของฉัน</h1>
-  <div class="card"><p><b>${esc(u.name)}</b> • ${esc(u.email)}</p><p>สถานะ: <b>${esc(badge(u))}</b></p>
+  <div class="card"><p><b>${esc(u.name)}</b> • ${esc(u.email || "เข้าด้วย LINE")}</p><p>สถานะ: <b>${esc(badge(u))}</b></p>
   ${a === 'free' || a === 'expired' ? '<p class="note">แบบฟรี: ค้นหุ้นวันละ ' + Store.FREE_LOOKUPS + ' ครั้ง ดูห้องเรียนและคลิปได้</p>' : ''}</div>
   <h2>ต่ออายุ / อัปเกรด</h2>
   ${Store.mode === 'real' ? '<p class="note">ช่วงนี้หมูหยองเปิดให้ใช้ฟรี ยังไม่เก็บเงิน ถ้าสิทธิ์หมด ทักแอดมินใน LINE เพื่อต่ออายุได้</p>' : `<div class="plans">${['m1', 'm6', 'y1'].map(k => `<div class="plan"><h3>${Store.PLANS[k].name}</h3><p class="price">${n(Store.PLANS[k].price, 0)} <small>บาท</small></p><button class="btn" data-buy="${k}">จ่ายด้วย PromptPay</button></div>`).join('')}</div>
@@ -325,7 +325,7 @@ V.admin = () => {
   <h2>สมาชิก</h2>
   <input id="a-q" placeholder="ค้นชื่อหรืออีเมล" class="find">
   <div class="scroll"><table class="tbl stack" id="a-tbl"><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>สถานะ</th><th>หมดอายุ</th><th>บทบาท</th><th>จัดการ</th></tr></thead><tbody>
-  ${db.users.map(u => `<tr data-q="${esc((u.name + ' ' + u.email).toLowerCase())}"><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(Store.access(u))}</td><td>${thDate(u.expires || u.trialEnd)}</td><td>${esc(u.role)}</td><td class="acts">${u.role === 'owner' ? '' : `
+  ${db.users.map(u => `<tr data-q="${esc((u.name + ' ' + (u.email || '')).toLowerCase())}"><td>${esc(u.name)}</td><td>${esc(u.email || "LINE")}</td><td>${esc(Store.access(u))}</td><td>${thDate(u.expires || u.trialEnd)}</td><td>${esc(u.role)}</td><td class="acts">${u.role === 'owner' ? '' : `
     <button class="mini-btn" data-ext="${u.id}">+30 วัน</button>
     <button class="mini-btn" data-ban="${u.id}">${u.status === 'banned' ? 'ปลดระงับ' : 'ระงับ'}</button>
     ${owner ? `<button class="mini-btn" data-role="${u.id}">${u.role === 'admin' ? 'ถอดแอดมิน' : 'ตั้งเป็นแอดมิน'}</button>` : ''}`}</td></tr>`).join('')}
