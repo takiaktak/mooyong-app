@@ -114,6 +114,8 @@ var Store = (function () {
     mode: 'demo', PLANS: PLANS, FREE_LOOKUPS: FREE_LOOKUPS, DAY: DAY,
     db: function () { return db; }, me: me, access: access, isAdmin: isAdmin, full: full,
     lookupsLeft: lookupsLeft, useLookup: useLookup,
+    signUp: async function () { return { error: 'โหมดทดลอง: ใช้ปุ่มทางลัดด้านล่าง' }; }, signIn: async function () { return { error: 'โหมดทดลอง: ใช้ปุ่มทางลัดด้านล่าง' }; },
+    resetPass: async function () { return { ok: true }; }, setPass: async function () { return { ok: true }; }, oauth: async function () { return { error: 'โหมดทดลอง' }; }, providers: [],
     requestCode: requestCode, verifyCode: verifyCode, demoLogin: demoLogin, logout: logout, deleteMe: deleteMe,
     checkout: checkout, adminSet: adminSet, extend: extend, setting: setting, stats: stats, reset: reset
   };

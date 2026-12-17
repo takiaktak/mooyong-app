@@ -59,7 +59,7 @@ function chrome() {
   $('#nav').innerHTML = items.map(([k, t]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${t}</a>`).join('');
   $('#who').innerHTML = u
     ? `<a class="me" href="#account">${esc(u.name)}<small>${badge(u)}</small></a>`
-    : `<a class="btn ghost" href="#login">เข้าสู่ระบบ</a><a class="btn" href="#login">ทดลองฟรี 14 วัน</a>`;
+    : `<a class="btn ghost" href="#login" data-lt="in">เข้าสู่ระบบ</a><a class="btn" href="#login" data-lt="up">ทดลองฟรี 14 วัน</a>`;
 }
 function badge(u) {
   const a = Store.access(u);
@@ -127,25 +127,59 @@ V.home = () => {
 </section>`;
 };
 
-V.login = () => `
-<section class="narrow">
-  <h1>เข้าสู่ระบบ / ทดลองฟรี</h1>
-  <form id="f-email" class="card">
-    <label for="email">อีเมล</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
-    <label for="nm">ชื่อที่ให้หมูหยองเรียก (สมัครใหม่)</label><input id="nm" autocomplete="nickname">
-    <button class="btn">${Store.mode === 'real' ? 'ส่งลิงก์เข้าอีเมล' : 'ขอรหัส 6 หลัก'}</button>
+let loginTab = 'up';
+const SOCIAL = [
+  ['google', 'Google', '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>'],
+  ['line', 'LINE', '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#06C755"/><path fill="#fff" d="M24 10c-8.8 0-16 5.7-16 12.8 0 6.3 5.7 11.6 13.4 12.6.5.1 1.2.4 1.4.8.2.4.1 1 .1 1.4l-.2 1.4c-.1.4-.3 1.6 1.4.9s9.2-5.4 12.6-9.3C39.1 28 40 25.5 40 22.8 40 15.7 32.8 10 24 10z"/></svg>'],
+  ['facebook', 'Facebook', '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#1877F2"/><path fill="#fff" d="M26.7 38V26.6h3.8l.6-4.4h-4.4v-2.8c0-1.3.4-2.1 2.2-2.1h2.3v-3.9c-.4-.1-1.8-.2-3.4-.2-3.4 0-5.6 2-5.6 5.8v3.2h-3.8v4.4h3.8V38z"/></svg>'],
+  ['apple', 'Apple', '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#fff" d="M33.6 25.4c0-3.6 3-5.4 3.1-5.5-1.7-2.5-4.3-2.8-5.2-2.8-2.2-.2-4.3 1.3-5.4 1.3s-2.8-1.3-4.7-1.3c-2.4 0-4.6 1.4-5.8 3.6-2.5 4.3-.6 10.7 1.8 14.2 1.2 1.7 2.6 3.6 4.4 3.5 1.8-.1 2.4-1.1 4.6-1.1s2.7 1.1 4.6 1.1c1.9 0 3.1-1.7 4.3-3.4 1.4-2 1.9-3.9 1.9-4-.1 0-3.6-1.4-3.6-5.6zM30 14.8c1-1.2 1.6-2.8 1.4-4.4-1.4.1-3.1.9-4.1 2.1-.9 1-1.7 2.7-1.5 4.3 1.6.1 3.2-.8 4.2-2z"/></svg>']
+];
+V.login = () => {
+  if (Store.db().recovery) return `
+<section class="narrow auth">
+  <h1>ตั้งรหัสผ่านใหม่</h1>
+  <form id="f-newpass" class="card">
+    <label for="np">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)</label><input id="np" type="password" minlength="8" required autocomplete="new-password">
+    <button class="btn big">บันทึกรหัสผ่าน</button>
   </form>
-  <form id="f-code" class="card" hidden>
-    <p id="codehint" class="note"></p>
-    <label for="code">รหัส 6 หลัก</label><input id="code" inputmode="numeric" maxlength="6" required>
-    <button class="btn">ยืนยัน</button>
-  </form>
+</section>`;
+  const on = Store.providers || [];
+  const up = loginTab === 'up';
+  return `
+<section class="narrow auth">
+  <h1>${up ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'}</h1>
+  <p class="lead">${up ? 'ทดลองใช้ฟรี 14 วัน ใช้ได้ทุกอย่าง ไม่ต้องใช้บัตร' : 'ยินดีต้อนรับกลับมาครับ'}</p>
+  <div class="card">
+    <div class="social">${SOCIAL.map(([k, name, ico]) => on.includes(k)
+      ? `<button class="sbtn" data-oauth="${k}">${ico}<span>${up ? 'สมัคร' : 'เข้าสู่ระบบ'}ด้วย ${name}</span></button>`
+      : `<button class="sbtn" disabled>${ico}<span>${up ? 'สมัคร' : 'เข้าสู่ระบบ'}ด้วย ${name}</span><em>เร็ว ๆ นี้</em></button>`).join('')}</div>
+    <div class="or"><span>หรือใช้อีเมล</span></div>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="${up}" data-ltab="up">สมัครใหม่</button><button role="tab" aria-selected="${!up}" data-ltab="in">เข้าสู่ระบบ</button></div>
+    <form id="f-pass" class="stack-f">
+      ${up ? '<label for="nm">ชื่อที่ให้หมูหยองเรียก</label><input id="nm" autocomplete="nickname" required>' : ''}
+      <label for="email">อีเมล</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com">
+      <label for="pw">รหัสผ่าน${up ? ' (อย่างน้อย 8 ตัว)' : ''}</label><input id="pw" type="password" ${up ? 'minlength="8"' : ''} required autocomplete="${up ? 'new-password' : 'current-password'}">
+      <button class="btn big">${up ? 'สมัครและเริ่มทดลองฟรี' : 'เข้าสู่ระบบ'}</button>
+    </form>
+    <div class="alt-links">${up ? '' : '<button class="link" id="forgot">ลืมรหัสผ่าน?</button>'}<button class="link" id="uselink">ไม่อยากใช้รหัสผ่าน? รับลิงก์เข้าทางอีเมล</button></div>
+    <form id="f-email" class="stack-f" hidden>
+      <label for="email2">อีเมลที่จะรับลิงก์</label><input id="email2" type="email" required autocomplete="email">
+      <button class="btn">${Store.mode === 'real' ? 'ส่งลิงก์เข้าอีเมล' : 'ขอรหัส 6 หลัก'}</button>
+      <p class="small">กดลิงก์ในอีเมลบนเครื่องไหน จะเข้าระบบบนเครื่องนั้น</p>
+    </form>
+    <form id="f-code" class="stack-f" hidden>
+      <p id="codehint" class="note"></p>
+      <label for="code">รหัส 6 หลัก (ถ้ามี)</label><input id="code" inputmode="numeric" maxlength="6" required>
+      <button class="btn">ยืนยัน</button>
+    </form>
+    <p class="small terms">การสมัครถือว่ายอมรับว่าหมูหยองเป็นเครื่องมือช่วยอ่านกราฟเพื่อการเรียนรู้ ผู้ใช้ตัดสินใจลงทุนเอง</p>
+  </div>
   ${Store.mode === 'real' ? '' : `<div class="card">
     <p class="small">ทางลัดสำหรับดูต้นแบบ</p>
     <div class="row"><button class="btn ghost" data-demo="owner">เข้าเป็นเจ้าของ (หลังบ้าน)</button><button class="btn ghost" data-demo="u_s2">เข้าเป็นสมาชิกทดลอง</button><button class="btn ghost" data-demo="u_s3">เข้าเป็นสมาชิกหมดอายุ</button></div>
-    <p class="small">ระบบจริงจะส่งรหัสทางอีเมล หรือเข้าด้วย LINE ได้</p>
   </div>`}
 </section>`;
+};
 
 V.room = () => {
   if (!Store.me()) return gate(roomBody(true), 'สมัครทดลองฟรีเพื่อใช้ห้องหมูหยอง');
@@ -275,6 +309,8 @@ V.account = () => {
   <div id="pay"></div>`}
   <h2>ประวัติการจ่าย</h2>
   <div class="scroll"><table class="tbl"><thead><tr><th>วันที่</th><th>แพ็กเกจ</th><th>จำนวน</th><th>ช่องทาง</th></tr></thead><tbody>${mine.map(p => `<tr><td>${thDate(p.at)}</td><td>${Store.PLANS[p.plan].name}</td><td>${n(p.amount, 0)}</td><td>${esc(p.method)}</td></tr>`).join('') || '<tr><td colspan="4">ยังไม่มี</td></tr>'}</tbody></table></div>
+  ${Store.mode === 'real' ? `<h2>ตั้งรหัสผ่าน</h2><p class="small">ตั้งไว้เพื่อเข้าระบบด้วยอีเมลและรหัสผ่านได้ทุกเครื่อง</p>
+  <form id="f-setpass" class="search"><label class="sr" for="sp">รหัสผ่านใหม่</label><input id="sp" type="password" minlength="8" required autocomplete="new-password" placeholder="รหัสผ่านใหม่ อย่างน้อย 8 ตัว"><button class="btn">บันทึก</button></form>` : ''}
   <h2>เชื่อม LINE</h2><p>เพิ่มเพื่อนบอทหมูหยองเพื่อรับรายงานเช้าและถามในแชท <a href="${LINE_ADD}">เพิ่มเพื่อน @154bxlwe</a></p>
   <div class="row"><button class="btn ghost" id="logout">ออกจากระบบ</button>${u.role !== 'owner' ? '<button class="btn danger" id="del">ลบบัญชี</button>' : ''}</div>
   <div id="delbox"></div></section>`;
@@ -354,8 +390,23 @@ document.addEventListener('input', e => {
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const id = e.target.id;
+  if (id === 'f-pass') {
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    const r = loginTab === 'up' ? await Store.signUp($('#email').value, $('#pw').value, $('#nm').value.trim()) : await Store.signIn($('#email').value, $('#pw').value);
+    btn.disabled = false;
+    if (r.error) { toast(r.error); return; }
+    if (r.confirm) { e.target.innerHTML = '<p class="note">สมัครแล้ว! หมูหยองส่งอีเมลยืนยันไปที่ ' + esc($('#email').value) + ' กดลิงก์ในอีเมลครั้งเดียว แล้วกลับมาเข้าสู่ระบบด้วยรหัสผ่านได้ทุกเครื่อง (ดูในจดหมายขยะด้วย)</p>'; return; }
+    toast('ยินดีต้อนรับ ' + r.user.name); location.hash = 'room'; return;
+  }
+  if (id === 'f-newpass') {
+    const r = await Store.setPass($('#np').value); if (r.error) { toast(r.error); return; }
+    toast('ตั้งรหัสผ่านแล้ว'); location.hash = 'room'; render(); return;
+  }
+  if (id === 'f-setpass') {
+    const r = await Store.setPass($('#sp').value); toast(r.error || 'ตั้งรหัสผ่านแล้ว ใช้เข้าได้ทุกเครื่อง'); if (!r.error) $('#sp').value = ''; return;
+  }
   if (id === 'f-email') {
-    const code = await Store.requestCode($('#email').value);
+    const code = await Store.requestCode($('#email2').value);
     if (code && code.error) { toast(code.error); return; }
     $('#f-code').hidden = false; $('#codehint').textContent = Store.mode === 'real' ? 'ส่งอีเมลแล้ว กดลิงก์ในอีเมลเพื่อเข้าได้เลย หรือถ้าอีเมลมีรหัส 6 หลัก ใส่ด้านล่าง (ดูในกล่องจดหมายขยะด้วย)' : 'โหมดทดลอง: ระบบจริงจะส่งรหัสไปที่อีเมล รหัสของคุณคือ ' + code; $('#code').focus();
   } else if (id === 'f-code') {
@@ -367,6 +418,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button, a'); if (!t) return;
   const d = t.dataset;
+  if (d.lt) loginTab = d.lt;
   if (d.demo) { Store.demoLogin(d.demo); location.hash = d.demo === 'owner' ? 'admin' : 'room'; render(); }
   else if (d.sym) { if (location.hash !== '#room') { pendAsk = d.sym; location.hash = 'room'; } else { $('#q').value = d.sym; ask(d.sym); } }
   else if (d.calc) { pendCalc = d.calc; }
@@ -378,6 +430,10 @@ document.addEventListener('click', async e => {
   else if (d.ext) { await Store.extend(d.ext, 30); render(); toast('ต่ออายุ 30 วันแล้ว'); }
   else if (d.ban) { const u = Store.db().users.find(x => x.id === d.ban); await Store.adminSet(d.ban, { status: u.status === 'banned' ? 'active' : 'banned' }, u.status === 'banned' ? 'ปลดระงับ' : 'ระงับ'); render(); }
   else if (d.role) { const u = Store.db().users.find(x => x.id === d.role); await Store.adminSet(d.role, { role: u.role === 'admin' ? 'member' : 'admin' }, u.role === 'admin' ? 'ถอดแอดมิน' : 'ตั้งเป็นแอดมิน'); render(); }
+  else if (d.ltab) { loginTab = d.ltab; render(); }
+  else if (d.oauth) { const r = await Store.oauth(d.oauth); if (r.error) toast(r.error); }
+  else if (t.id === 'uselink') { $('#f-email').hidden = false; $('#email2').value = ($('#email') || {}).value || ''; $('#email2').focus(); }
+  else if (t.id === 'forgot') { const em = $('#email').value.trim(); if (!em) { toast('ใส่อีเมลก่อน แล้วกดลืมรหัสผ่านอีกครั้ง'); $('#email').focus(); return; } const r = await Store.resetPass(em); toast(r.error || 'ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว'); }
   else if (t.id === 'logout') { await Store.logout(); location.hash = 'home'; render(); }
   else if (t.id === 'del') { $('#delbox').innerHTML = '<div class="card"><p>ลบบัญชีและข้อมูลทั้งหมดถาวร แน่ใจไหม</p><button class="btn danger" id="del2">ยืนยันลบ</button></div>'; }
   else if (t.id === 'del2') { await Store.deleteMe(); toast('ลบบัญชีแล้ว'); location.hash = 'home'; render(); }

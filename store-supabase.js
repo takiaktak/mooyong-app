@@ -6,7 +6,18 @@ window.Store = (function () {
   var PLANS = { free: { name: 'ฟรี', price: 0, days: 0 }, m1: { name: 'รายเดือน', price: 249, days: 30 }, m6: { name: '6 เดือน', price: 1290, days: 182 }, y1: { name: 'รายปี', price: 2390, days: 365 } };
   var sb = supabase.createClient(MOO_CONFIG.supabaseUrl, MOO_CONFIG.supabaseAnonKey);
   var db = { users: [], payments: [], log: [], settings: { safeWords: true, trialDays: 14, aiDailyCap: 150 }, session: null };
-  var pendingEmail = null, used = 0;
+  var pendingEmail = null, used = 0, back = location.origin + location.pathname;
+  sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') { db.recovery = true; location.hash = 'login'; } });
+  function thErr(e) {
+    var m = (e && e.message) || '';
+    if (/Invalid login credentials/i.test(m)) return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+    if (/Email not confirmed/i.test(m)) return 'ยังไม่ได้ยืนยันอีเมล กดลิงก์ในอีเมลที่หมูหยองส่งไปก่อนนะ';
+    if (/already registered|already exists/i.test(m)) return 'อีเมลนี้สมัครแล้ว ลองเข้าสู่ระบบ หรือกดลืมรหัสผ่าน';
+    if (/Password should be|weak/i.test(m)) return 'รหัสผ่านสั้นไป ใช้อย่างน้อย 8 ตัว';
+    if (/rate limit|too many|seconds/i.test(m)) return 'ส่งถี่เกินไป รอสักครู่แล้วลองใหม่';
+    if (/provider is not enabled|Unsupported provider/i.test(m)) return 'ช่องทางนี้ยังไม่เปิด ใช้อีเมลไปก่อนนะ';
+    return 'ไม่สำเร็จ ลองใหม่อีกครั้ง';
+  }
 
   function t(x) { return x ? new Date(x).getTime() : 0; }
   function row(p) { return { id: p.id, name: p.name, email: p.email, role: p.role, plan: p.plan, trialEnd: t(p.trial_end), expires: t(p.expires), created: t(p.created), status: p.status }; }
@@ -50,7 +61,7 @@ window.Store = (function () {
     requestCode: async function (email) {
       pendingEmail = email.trim().toLowerCase();
       var r = await sb.auth.signInWithOtp({ email: pendingEmail, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
-      return r.error ? { error: 'ส่งรหัสไม่สำเร็จ ลองใหม่อีกครั้ง' } : 'sent';
+      return r.error ? { error: thErr(r.error) } : 'sent';
     },
     verifyCode: async function (code, name) {
       var r = await sb.auth.verifyOtp({ email: pendingEmail, token: code.trim(), type: 'email' });
@@ -58,6 +69,32 @@ window.Store = (function () {
       if (name) await sb.rpc('set_my_name', { n: name });
       await load(); return { ok: true, user: me() };
     },
+    signUp: async function (email, pass, name) {
+      var r = await sb.auth.signUp({ email: email.trim().toLowerCase(), password: pass, options: { data: { name: name || '' }, emailRedirectTo: back } });
+      if (r.error) return { error: thErr(r.error) };
+      if (r.data && r.data.user && r.data.user.identities && !r.data.user.identities.length) return { error: thErr({ message: 'already registered' }) };
+      if (!r.data.session) return { confirm: true };
+      await load(); return { ok: true, user: me() };
+    },
+    signIn: async function (email, pass) {
+      var r = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pass });
+      if (r.error) return { error: thErr(r.error) };
+      await load(); return { ok: true, user: me() };
+    },
+    resetPass: async function (email) {
+      var r = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: back });
+      return r.error ? { error: thErr(r.error) } : { ok: true };
+    },
+    setPass: async function (pass) {
+      var r = await sb.auth.updateUser({ password: pass });
+      if (r.error) return { error: thErr(r.error) };
+      db.recovery = false; return { ok: true };
+    },
+    oauth: async function (provider) {
+      var r = await sb.auth.signInWithOAuth({ provider: provider, options: { redirectTo: back } });
+      return r.error ? { error: thErr(r.error) } : { ok: true };
+    },
+    providers: (MOO_CONFIG.providers || []),
     demoLogin: function () {},
     logout: async function () { await sb.auth.signOut(); db.session = null; db.users = []; },
     deleteMe: async function () { var r = await sb.rpc('delete_me'); if (!r.error) { await sb.auth.signOut(); db.session = null; } return !r.error; },
