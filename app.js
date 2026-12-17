@@ -85,8 +85,9 @@ V.home = () => {
   return `
 <section class="hero">
   <div class="hero-text">
-    <h1>หมูหยองอ่านกราฟให้ ตอบเหมือนกันทุกที่ ทั้งเว็บ แอป และ LINE</h1>
-    <p>หุ้นไทย หุ้นสหรัฐ ทอง และคริปโต สรุปเป็นคำเดียวที่ชัด พร้อมจุดตัดขาดทุน เป้า และขนาดไม้ตามกฎเสี่ยง 1% ต่อไม้</p>
+    <span class="stage-tag"><span>หมูหยอง ชนะหุ้น</span></span>
+    <h1 class="stage-h">Clear charts.<br><i>Bold calls.</i><br>Calm minds.<span class="th">กราฟชัด <i>คำตอบชัด</i> ใจนิ่ง</span></h1>
+    <p>หมูหยองอ่านกราฟให้ ตอบเหมือนกันทุกที่ ทั้งเว็บ แอป และ LINE • หุ้นไทย หุ้นสหรัฐ ทอง และคริปโต สรุปเป็นคำเดียวที่ชัด พร้อมจุดตัดขาดทุน เป้า และขนาดไม้ตามกฎเสี่ยง 1% ต่อไม้</p>
     <div class="cta"><a class="btn big" href="${Store.me() ? '#room' : '#login'}">ทดลองฟรี 14 วัน</a><a class="btn ghost big" href="#pricing">ดูแพ็กเกจ</a></div>
     <p class="small">ไม่ต้องใช้บัตร ยืนยันอีเมลด้วยรหัส 6 หลัก</p>
   </div>
