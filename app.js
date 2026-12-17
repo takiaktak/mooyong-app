@@ -172,7 +172,7 @@ V.login = () => {
       <label for="code">รหัส 6 หลัก (ถ้ามี)</label><input id="code" inputmode="numeric" maxlength="6" required>
       <button class="btn">ยืนยัน</button>
     </form>
-    <p class="small terms">การสมัครถือว่ายอมรับว่าหมูหยองเป็นเครื่องมือช่วยอ่านกราฟเพื่อการเรียนรู้ ผู้ใช้ตัดสินใจลงทุนเอง</p>
+    <p class="small terms">การสมัครถือว่ายอมรับว่าหมูหยองเป็นเครื่องมือช่วยอ่านกราฟเพื่อการเรียนรู้ ผู้ใช้ตัดสินใจลงทุนเอง อ่าน <a href="terms.html">ข้อตกลง</a> และ <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p>
   </div>
   ${Store.mode === 'real' ? '' : `<div class="card">
     <p class="small">ทางลัดสำหรับดูต้นแบบ</p>
