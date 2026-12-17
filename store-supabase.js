@@ -91,7 +91,7 @@ window.Store = (function () {
       db.recovery = false; return { ok: true };
     },
     oauth: async function (provider) {
-      var r = await sb.auth.signInWithOAuth({ provider: provider, options: { redirectTo: back } });
+      var r = await sb.auth.signInWithOAuth({ provider: ({ line: 'custom:line' })[provider] || provider, options: { redirectTo: back } });
       return r.error ? { error: thErr(r.error) } : { ok: true };
     },
     providers: (MOO_CONFIG.providers || []),
