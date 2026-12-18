@@ -6,6 +6,19 @@ const LEARN = LIVE + 'learn.html';
 const LINE_ADD = 'https://line.me/R/ti/p/@154bxlwe';
 const API = 'https://script.google.com/macros/s/AKfycbyeff2aeJZhPVIvIovslPuxMgJ7ZoBdam5fRitiPlQkgyomRfoChLxZXZQed28rZ9_A/exec';   // relay: ?find= ค้นหาหุ้นทั่วโลก, ?ohlc= แท่งเทียน
 const findSym = q => fetch(API + '?find=' + encodeURIComponent(q)).then(r => r.json()).then(j => j.r || []).catch(() => []);
+/* วิเคราะห์จากราคาปิดล่าสุดด้วย moo-core (แท่งที่ตลาดยังไม่ปิด moo-core ข้ามให้เอง) = ผลเดียวกับหน้ากราฟ รายงานเช้า และ LINE */
+function mooItem(j, y, symbol, group, base) {
+  const A = analyze(j.bars), b = j.bars.filter(x => !x.live), L = b.length - 1;
+  return { live: true, base, symbol, yahoo: y, group, close: b[L].c, chg_pct: (b[L].c / b[L - 1].c - 1) * 100, date: b[L].d, A,
+    moo: { act: A.act, trend: A.trendTxt, why: A.why, stop: A.stop, target: A.target, alloc_pct: A.alloc, score7: A.score, date: A.date } };
+}
+async function freshItem(i) {   // หุ้นในรายการ: ดึงกราฟชุดเดียวกับหน้ากราฟ ถ้าดึงไม่ได้ใช้ผลรอบเช้า
+  try {
+    const j = await (await fetch(API + '?ohlc=' + encodeURIComponent(i.yahoo || i.symbol) + '&tf=D')).json();
+    if (j.bars && j.bars.length >= 60 && typeof analyze === 'function') return mooItem(j, i.yahoo || i.symbol, i.symbol, i.group, i);
+  } catch (e) {}
+  return i;
+}
 /* หุ้นนอกรายการ 119 ตัว: ดึงกราฟสดแล้ววิเคราะห์ด้วย moo-core.js ตัวเดียวกับหน้ากราฟและบอท LINE */
 async function liveItem(q) {
   q = String(q).trim();
@@ -17,10 +30,8 @@ async function liveItem(q) {
     try {
       const j = await (await fetch(API + '?ohlc=' + encodeURIComponent(y) + '&tf=D')).json();
       if (!j.bars || j.bars.length < 60 || typeof analyze !== 'function') continue;
-      const A = analyze(j.bars), b = j.bars, L = b.length - 1, meta = found.find(x => x.s === y) || {};
-      return { live: true, symbol: y.replace(/\.BK$/, ''), yahoo: y, group: [meta.n, meta.ex || (/\.BK$/.test(y) ? 'SET' : '')].filter(Boolean).join(' • ') || 'ตลาดต่างประเทศ',
-        close: b[L].c, chg_pct: (b[L].c / b[L - 1].c - 1) * 100, date: b[L].d, A,
-        moo: { act: A.act, trend: A.trendTxt, why: A.why, stop: A.stop, target: A.target, alloc_pct: A.alloc, score7: A.score, date: A.date } };
+      const meta = found.find(x => x.s === y) || {};
+      return mooItem(j, y, y.replace(/\.BK$/, ''), [meta.n, meta.ex || (/\.BK$/.test(y) ? 'SET' : '')].filter(Boolean).join(' • ') || 'ตลาดต่างประเทศ');
     } catch (e) {}
   }
   return null;
@@ -198,6 +209,7 @@ function roomBody(preview) {
 }
 /* chart.html wants EXCH:SYM, same format the LINE bot sends */
 function chartSym(i) {
+  if (i.base) i = i.base;
   const y = i.yahoo || i.symbol;
   if (i.live) return y;
   if (/\.BK$/.test(y) || i.group === 'หุ้นไทย') return 'SET:' + i.symbol;
@@ -209,7 +221,7 @@ function answer(i) {
   if (!i) return '<p class="card">ไม่พบหุ้นตัวนี้ ลองพิมพ์ชื่อบริษัทเป็นภาษาอังกฤษ เช่น toyota, tencent หรือตัวย่อ เช่น 7203.T, 0700.HK แล้วเลือกจากรายการ</p>';
   const m = i.moo || {};
   const showAlloc = fullWords();
-  const rows = i.live ? i.A.rows.filter(r => showAlloc || r[0] !== 'สัดส่วนเงิน').concat([['ข้อมูล', 'วิเคราะห์สดจากกราฟรายวัน (Yahoo) ด้วยสูตรเดียวกับหน้ากราฟและบอท LINE']]) : [
+  const rows = i.live ? i.A.rows.filter(r => showAlloc || r[0] !== 'สัดส่วนเงิน').concat([['ข้อมูล', 'คิดจากราคาปิดล่าสุดของกราฟรายวัน สูตรเดียวกับหน้ากราฟ รายงานเช้า และบอท LINE']]) : [
     ['แนวโน้ม', m.trend], ['ราคาปิด', n(i.close) + ' (' + (i.chg_pct > 0 ? '+' : '') + n(i.chg_pct) + '%) ' + (m.date || i.date)],
     ['แนวรับใกล้สุด', m.support], ['แนวต้านใกล้สุด', m.resistance],
     ['จุดตัดขาดทุน (1.5×ATR)', n(m.stop)], ['เป้าหมาย', n(m.target)], ['R:R', m.rr],
@@ -364,7 +376,8 @@ async function ask(sym) {
   if (Store.lookupsLeft() <= 0) { $('#answer').innerHTML = gate(answer(SIG.items[0]), 'ครบ ' + Store.FREE_LOOKUPS + ' ครั้งของวันนี้แล้ว อัปเกรดเพื่อถามไม่จำกัด'); return; }
   roomSym = sym; Store.useLookup();
   let i = SIG.items.find(x => x.symbol === sym || x.yahoo === sym);
-  if (!i) {   // นอกรายการประจำวัน: ค้นหาทั่วโลกแล้ววิเคราะห์สด
+  if (i) { $('#answer').innerHTML = '<p class="card">กำลังดึงกราฟล่าสุด ' + esc(i.symbol) + ' …</p>'; const my = ++ask.seq; i = await freshItem(i); if (my !== ask.seq) return; }
+  else {   // นอกรายการประจำวัน: ค้นหาทั่วโลกแล้ววิเคราะห์สด
     $('#answer').innerHTML = '<p class="card">กำลังค้นหาและวิเคราะห์ ' + esc(raw) + ' …</p>';
     const my = ++ask.seq; i = await liveItem(raw); if (my !== ask.seq) return;
   }
