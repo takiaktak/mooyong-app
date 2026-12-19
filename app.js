@@ -8,11 +8,15 @@ const API = 'https://script.google.com/macros/s/AKfycbyeff2aeJZhPVIvIovslPuxMgJ7
 const findSym = q => fetch(API + '?find=' + encodeURIComponent(q)).then(r => r.json()).then(j => j.r || []).catch(() => []);
 /* วิเคราะห์จากราคาปิดล่าสุดด้วย moo-core (แท่งที่ตลาดยังไม่ปิด moo-core ข้ามให้เอง) = ผลเดียวกับหน้ากราฟ รายงานเช้า และ LINE */
 function mooItem(j, y, symbol, group, base) {
-  const A = analyze(j.bars), b = j.bars.filter(x => !x.live), L = b.length - 1;
+  const A = analyze(j.bars, typeof senseFor === 'function' ? senseFor(MOO_SENSE, y) : null), b = j.bars.filter(x => !x.live), L = b.length - 1;
   return { live: true, base, symbol, yahoo: y, group, close: b[L].c, chg_pct: (b[L].c / b[L - 1].c - 1) * 100, date: b[L].d, A,
     moo: { act: A.act, trend: A.trendTxt, why: A.why, stop: A.stop, target: A.target, alloc_pct: A.alloc, score7: A.score, date: A.date } };
 }
-async function freshItem(i) {   // หุ้นในรายการ: ดึงกราฟชุดเดียวกับหน้ากราฟ ถ้าดึงไม่ได้ใช้ผลรอบเช้า
+/* 🧭 Sense ตลาด: ไฟล์ sense.json เดียวกับหน้ากราฟ รายงานเช้า และ LINE (ไฟแดง = ลดคำแนะนำได้อย่างเดียว) */
+let MOO_SENSE = null;
+const SENSE_P = fetch(LIVE + 'sense.json?h=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null).then(S => { MOO_SENSE = S; return S; });
+async function freshItem(i) {
+  await SENSE_P;   // หุ้นในรายการ: ดึงกราฟชุดเดียวกับหน้ากราฟ ถ้าดึงไม่ได้ใช้ผลรอบเช้า
   try {
     const j = await (await fetch(API + '?ohlc=' + encodeURIComponent(i.yahoo || i.symbol) + '&tf=D')).json();
     if (j.bars && j.bars.length >= 60 && typeof analyze === 'function') return mooItem(j, i.yahoo || i.symbol, i.symbol, i.group, i);
@@ -21,6 +25,7 @@ async function freshItem(i) {   // หุ้นในรายการ: ดึ�
 }
 /* หุ้นนอกรายการ 119 ตัว: ดึงกราฟสดแล้ววิเคราะห์ด้วย moo-core.js ตัวเดียวกับหน้ากราฟและบอท LINE */
 async function liveItem(q) {
+  await SENSE_P;
   q = String(q).trim();
   const looksSym = /^[A-Za-z0-9.^=-]{1,15}$/.test(q);
   const cands = looksSym ? [q.toUpperCase(), q.toUpperCase() + '.BK'] : [];
