@@ -147,3 +147,10 @@ h1{font-size:clamp(34px,5.6vw,60px);line-height:1.1}h2{font-size:clamp(24px,3vw,
 .alt-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
 .alt-links .link{font-size:15px;color:var(--amber)}
 .terms{margin:0}
+/* การ์ดมูลค่าหุ้น ในห้องหมูหยอง */
+.val[hidden]{display:none}
+.val h3,.val p{margin:0}.val .lv{font-size:18px;font-weight:600}
+.val dt small{display:block;font-size:12px;line-height:1.4}.val dd{font-size:18px;font-variant-numeric:tabular-nums}
+.val summary::before{content:'▸ ';white-space:pre}.val details[open] summary::before{content:'▾ '}
+.val summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.refs{display:flex;flex-wrap:wrap;gap:4px 18px}.refs a{min-height:44px;display:inline-flex;align-items:center}
