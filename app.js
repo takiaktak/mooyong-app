@@ -2,6 +2,7 @@
 /* หมูหยอง app (prototype). Reads the same signals.json the LINE bot, chart and report use. */
 const LIVE = 'https://takiaktak.github.io/-/';
 const CHART = LIVE + 'chart.html?s=';
+const PRICE = LIVE + 'price.html?s=';
 const LEARN = LIVE + 'learn.html';
 const LINE_ADD = 'https://line.me/R/ti/p/@154bxlwe';
 const API = 'https://script.google.com/macros/s/AKfycbyeff2aeJZhPVIvIovslPuxMgJ7ZoBdam5fRitiPlQkgyomRfoChLxZXZQed28rZ9_A/exec';   // relay: ?find= ค้นหาหุ้นทั่วโลก, ?ohlc= แท่งเทียน
@@ -46,7 +47,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const n = (x, d) => x == null || isNaN(x) ? '-' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d ?? 2, maximumFractionDigits: d ?? 2 });
 const thDate = t => t ? new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '-';
 
-let SIG = null, MORNING = null, roomSym = '', pendAsk = null, pendCalc = null;
+let SIG = null, MORNING = null, VALS = null, roomSym = '', pendAsk = null, pendCalc = null;
 
 async function getJSON(name) {
   for (const url of [LIVE + name, 'data/' + name]) {
@@ -216,7 +217,7 @@ function roomBody(preview) {
 function chartSym(i) {
   if (i.base) i = i.base;
   const y = i.yahoo || i.symbol;
-  if (i.live) return y;
+  if (i.live) return /^[A-Z][A-Z0-9-]*$/.test(y) && !/-USD$/.test(y) ? 'NASDAQ:' + y : y;
   if (/\.BK$/.test(y) || i.group === 'หุ้นไทย') return 'SET:' + i.symbol;
   if (/-USD$/.test(y)) return 'CRYPTO:' + y.replace(/-USD$/, '');
   if (y === 'GC=F') return 'TVC:GOLD';
@@ -236,8 +237,25 @@ function answer(i) {
     <header><div><h2>${esc(i.symbol)}</h2><small>${esc(i.group)}</small></div>${pill(m.act)}</header>
     <p class="why">${esc(m.why)}</p>
     <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v ?? '-')}</dd></div>`).join('')}</dl>
-    <div class="row"><a class="btn" href="${CHART}${encodeURIComponent(chartSym(i))}">เปิดกราฟหมูหยอง</a><a class="btn ghost" href="#calc" data-calc="${esc(i.symbol)}">คำนวณไม้ตัวนี้</a></div>
-  </article>`;
+    <div class="row"><a class="btn" href="${CHART}${encodeURIComponent(chartSym(i))}">กราฟหมูหยอง</a><a class="btn" href="${PRICE}${encodeURIComponent(chartSym(i))}">ราคาปัจจุบัน</a><a class="btn ghost" href="#calc" data-calc="${esc(i.symbol)}">คำนวณไม้ตัวนี้</a></div>
+  </article><section class="card val" id="val" data-y="${esc(i.yahoo || i.symbol)}" hidden></section>`;
+}
+/* 💎 มูลค่าหุ้น: ผลจาก ?val= ของ relay (สูตร moo-value.js เดียวกับ LINE และหน้ากราฟ) เป็นข้อมูลเสริม ไม่เปลี่ยนคำสรุปจากกราฟ */
+async function fillValue(i) {
+  const el = $('#val'); if (!el || !i || typeof MOOV === 'undefined') return;
+  const y = i.yahoo || i.symbol; if (!MOOV.applies(y)) return;
+  el.hidden = false; el.innerHTML = '<h3>มูลค่าหุ้น</h3><p class="small">กำลังดึงงบการเงิน…</p>';
+  let v = null; try { v = await (await fetch(API + '?val=' + encodeURIComponent(y))).json(); } catch (e) {}
+  if (!el.isConnected || el.dataset.y !== y) return;
+  if (!v || !v.ok) { el.innerHTML = `<h3>มูลค่าหุ้น</h3><p class="small">${esc(v && v.why || 'ยังดึงข้อมูลไม่ได้ ลองใหม่อีกครั้ง')}</p>`; return; }
+  const cls = { up: 'upt', dn: 'dnt' };
+  el.innerHTML = `<h3>มูลค่าหุ้น</h3><p class="lv">${esc(v.head)} • ธุรกิจ: ${esc(v.qual)}${v.total >= 3 ? ` ${v.pass}/${v.total}` : ''}</p>
+    <p class="small">งบ ${esc(v.basis)} ถึง ${esc(v.asof)} • คิดจากราคา ${n(v.price)} ${esc(v.cur)}</p>
+    <dl>${v.rows.map(r => `<div><dt>${esc(r[1])}<small>${esc(r[3])}</small></dt><dd class="${cls[r[4]] || ''}">${esc(r[2])}</dd></div>`).join('')}</dl>
+    <p>${esc(MOOV.combo(v, (i.moo || {}).act))}</p>
+    ${v.warn.concat(v.notes).map(w => `<p class="small">ข้อควรระวัง: ${esc(w)}</p>`).join('')}
+    <div class="row"><a class="btn ghost" href="${PRICE}${encodeURIComponent(chartSym(i))}#value">ดูกราฟ P/E, P/BV, ROE</a></div>
+    <details><summary>เช็กซ้ำกับเว็บอ้างอิง</summary><p class="refs">${MOOV.sites(v.sym, v.name).map(x => `<a href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}</p></details>`;
 }
 
 V.scan = () => {
@@ -249,20 +267,22 @@ V.scan = () => {
     <label>ตลาด<select id="s-g"><option value="">ทั้งหมด</option>${[...new Set(SIG.items.map(i => i.group))].map(g => `<option>${esc(g)}</option>`).join('')}</select></label>
     <label>คำสรุป<select id="s-a"><option value="">ทั้งหมด</option>${[...new Set(SIG.items.map(i => word(i.moo && i.moo.act)))].map(a => `<option>${esc(a)}</option>`).join('')}</select></label>
     <label>คะแนนกราฟขั้นต่ำ<select id="s-s">${[0, 3, 4, 5, 6].map(x => `<option value="${x}">${x}+</option>`).join('')}</select></label>
+    <label>ราคาเทียบพื้นฐาน<select id="s-p"><option value="">ทั้งหมด</option><option>ต่ำ</option><option>กลาง</option><option>สูง</option></select></label>
+    <label>ธุรกิจ<select id="s-q"><option value="">ทั้งหมด</option><option>แข็งแรง</option><option>พอใช้</option><option>เปราะบาง</option></select></label>
     <label class="chk"><input type="checkbox" id="s-e"> อยู่เหนือ EMA200</label>
     <label class="chk"><input type="checkbox" id="s-v"> วอลุ่มพุ่ง (≥1.5 เท่า)</label>
   </form>
-  <div class="scroll"><table class="tbl"><thead><tr><th>หุ้น</th><th>คำสรุป</th><th>ราคา</th><th>%</th><th>RSI</th><th>คะแนน</th><th>stop</th></tr></thead><tbody id="s-body"></tbody></table></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>หุ้น</th><th>คำสรุป</th><th>ราคา</th><th>%</th><th>RSI</th><th>คะแนน</th><th>stop</th><th>P/E</th><th>ROE</th><th>พื้นฐาน</th></tr></thead><tbody id="s-body"></tbody></table></div>
   <p class="small">ข้อมูลกราฟรายวัน อัปเดต ${esc(SIG.generated_bkk)} น.</p>
 </section>`;
   return Store.full() ? body : gate(body, Store.me() ? 'ตัวกรองหุ้นเต็มรูปแบบสำหรับสมาชิก' : 'สมัครทดลองฟรีเพื่อใช้ตัวกรอง');
 };
 function scanRows() {
-  const g = $('#s-g').value, a = $('#s-a').value, s = +$('#s-s').value, e = $('#s-e').checked, v = $('#s-v').checked;
+  const g = $('#s-g').value, a = $('#s-a').value, s = +$('#s-s').value, e = $('#s-e').checked, v = $('#s-v').checked, pl = $('#s-p').value, ql = $('#s-q').value, val = i => VALS && VALS.items && VALS.items[i.yahoo] || {};
   const rank = { 'ซื้อ': 0, 'ทยอยซื้อ': 1, 'รอ': 2, 'ไม่ซื้อ': 3, 'ขาย': 4 };
-  const list = SIG.items.filter(i => i.moo && (!g || i.group === g) && (!a || word(i.moo.act) === a) && (i.moo.score7 || 0) >= s && (!e || i.close > i.ema200) && (!v || i.vol_ratio >= 1.5))
+  const list = SIG.items.filter(i => i.moo && (!g || i.group === g) && (!a || word(i.moo.act) === a) && (i.moo.score7 || 0) >= s && (!e || i.close > i.ema200) && (!v || i.vol_ratio >= 1.5) && (!pl || val(i).level === pl) && (!ql || val(i).qual === ql))
     .sort((x, y) => rank[x.moo.act] - rank[y.moo.act] || y.moo.score7 - x.moo.score7);
-  $('#s-body').innerHTML = list.map(i => `<tr><td><button class="link" data-sym="${esc(i.symbol)}">${esc(i.symbol)}</button></td><td>${pill(i.moo.act)}</td><td>${n(i.close)}</td><td class="${i.chg_pct >= 0 ? 'upt' : 'dnt'}">${n(i.chg_pct)}</td><td>${n(i.rsi, 0)}</td><td>${i.moo.score7}/7</td><td>${n(i.moo.stop)}</td></tr>`).join('') || '<tr><td colspan="7">ไม่มีหุ้นตรงเงื่อนไข</td></tr>';
+  $('#s-body').innerHTML = list.map(i => `<tr><td><button class="link" data-sym="${esc(i.symbol)}">${esc(i.symbol)}</button></td><td>${pill(i.moo.act)}</td><td>${n(i.close)}</td><td class="${i.chg_pct >= 0 ? 'upt' : 'dnt'}">${n(i.chg_pct)}</td><td>${n(i.rsi, 0)}</td><td>${i.moo.score7}/7</td><td>${n(i.moo.stop)}</td><td>${n(val(i).pe, 1)}</td><td>${val(i).roe == null ? '-' : n(val(i).roe, 1) + '%'}</td><td>${esc(val(i).level || '-')}</td></tr>`).join('') || '<tr><td colspan="10">ไม่มีหุ้นตรงเงื่อนไข</td></tr>';
 }
 
 V.report = () => {
@@ -386,7 +406,7 @@ async function ask(sym) {
     $('#answer').innerHTML = '<p class="card">กำลังค้นหาและวิเคราะห์ ' + esc(raw) + ' …</p>';
     const my = ++ask.seq; i = await liveItem(raw); if (my !== ask.seq) return;
   }
-  $('#answer').innerHTML = answer(i);
+  $('#answer').innerHTML = answer(i); fillValue(i);
   const note = document.querySelector('#view .note'); if (note && Store.lookupsLeft() !== Infinity) note.textContent = 'แบบฟรีเหลือ ' + Store.lookupsLeft() + ' ครั้งวันนี้';
 }
 
@@ -474,7 +494,7 @@ window.addEventListener('hashchange', render);
 (async () => {
   if (Store.init) await Store.init();
   render();
-  [SIG, MORNING] = await Promise.all([getJSON('signals.json'), getJSON('morning.json')]);
+  [SIG, MORNING, VALS] = await Promise.all([getJSON('signals.json'), getJSON('morning.json'), fetch(LIVE + 'values.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
   if (MORNING) MORNING = { date: MORNING.date, text: MORNING.text };
   render();
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
